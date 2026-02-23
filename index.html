@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>普通話水平測試朗讀作品15號</title>
+    <style>
+        /* --- 基礎樣式 --- */
+        body {
+            font-family: "Yuanti SC", "YouYuan", "Microsoft YaHei", sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: 140px; /* 為底部軌道留空間 */
+        }
+
+        /* 拼音字體 */
+        .pinyin {
+            font-family: "Calibri", sans-serif;
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 4px;
+            line-height: 1.2;
+            font-weight: normal;
+        }
+
+        /* 漢字字體 */
+        .hanzi {
+            font-size: 1.5em;
+            font-weight: bold;
+            line-height: 1.6;
+            color: #2c3e50;
+            letter-spacing: 1px;
+        }
+
+        /* --- 頂部標題區域 --- */
+        #header-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+            text-align: right;
+            box-sizing: border-box;
+        }
+
+        #page-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        #disclaimer {
+            font-size: 0.75em;
+            color: #888; /* 灰色 */
+            line-height: 1.4;
+            max-width: 100%;
+        }
+
+        /* --- 主內容 --- */
+        #main-content {
+            padding-top: 130px; /* 避開頂部 */
+            padding-left: 20px;
+            padding-right: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* 句子卡片 */
+        .sentence-container {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+            position: relative;
+            border-left: 5px solid transparent;
+        }
+
+        /* 播放中高亮 */
+        .sentence-container.playing {
+            border-left-color: #FFD700;
+            background-color: #fffcf0;
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.15);
+        }
+
+        /* 播放按鈕 */
+        .controls-row {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .play-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            outline: none;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+        }
+
+        .play-btn:active { transform: scale(0.9); }
+        .play-btn.paused { background-color: #FF9800; box-shadow: 0 4px 10px rgba(255, 152, 0, 0.3); }
+
+        /* --- 底部獎勵軌道 --- */
+        #reward-track-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 110px;
+            background: #fff;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+            z-index: 90;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #track-scroll-area {
+            width: 100%;
+            height: 100%;
+            overflow-x: auto;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            box-sizing: border-box;
+            /* 隱藏滾動條 */
+            scrollbar-width: none; 
+        }
+        #track-scroll-area::-webkit-scrollbar { display: none; }
+
+        #reward-track {
+            display: flex;
+            align-items: center;
+            margin: 0 auto; /* 內容不足時居中 */
+            min-width: min-content;
+        }
+
+        .star {
+            font-size: 24px;
+            color: #e0e0e0;
+            margin: 0 4px;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .star.active {
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+            transform: scale(1.3);
+        }
+
+        .trophy {
+            font-size: 36px;
+            color: #e0e0e0;
+            margin-left: 10px;
+            transition: all 0.6s;
+            filter: grayscale(100%);
+            opacity: 0.5;
+        }
+        .trophy.active {
+            color: #FFD700;
+            filter: grayscale(0%);
+            opacity: 1;
+            filter: drop-shadow(0 0 15px gold);
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+        /* --- 登錄遮罩 --- */
+        #login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #f0f4f8;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-box {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 85%; max-width: 320px;
+        }
+        .login-input {
+            width: 100%; padding: 12px; margin: 10px 0;
+            border: 2px solid #eee; border-radius: 8px;
+            box-sizing: border-box; font-size: 16px; text-align: center;
+        }
+        .enter-btn {
+            background: #4CAF50; color: white; border: none;
+            padding: 12px 40px; border-radius: 30px; font-size: 16px;
+            cursor: pointer; margin-top: 15px; width: 100%;
+        }
+
+        /* --- 完成按鈕及彈窗 --- */
+        #finish-btn-container {
+            text-align: center;
+            margin: 40px 0 20px 0;
+            opacity: 0.5;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #finish-btn-container.active { opacity: 1; pointer-events: auto; }
+        
+        .finish-btn {
+            background: linear-gradient(45deg, #FFD700, #FFC107);
+            color: #8a6d3b;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            cursor: pointer;
+        }
+
+        .back-home {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            text-decoration: none;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        /* 彈窗 */
+        .modal {
+            display: none;
+            position: fixed; z-index: 3000; left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; padding: 30px; border-radius: 15px;
+            text-align: center; width: 80%; max-width: 400px;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- 開發者模式 --- */
+        #dev-trigger {
+            position: fixed; top: 10px; left: 10px;
+            font-size: 20px; cursor: pointer; color: #ccc;
+            z-index: 9999; opacity: 0.5;
+        }
+        /* 僅 Windows 顯示開發者按鈕 */
+        body:not(.platform-windows) #dev-trigger { display: none; }
+
+        #dev-panel {
+            display: none;
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 300px;
+            background: #222; color: #0f0; z-index: 10000;
+            padding: 20px; box-sizing: border-box; font-family: monospace;
+            overflow-y: auto; border-top: 2px solid #444;
+        }
+        #dev-json {
+            width: 100%; height: 150px; background: #111; color: #0f0;
+            border: 1px solid #444; padding: 10px; font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 開發者入口 -->
+    <div id="dev-trigger" onclick="toggleDevMode()">🛠️</div>
+
+    <!-- 登錄頁面 -->
+    <div id="login-overlay">
+        <div class="login-box">
+            <h2 style="color:#2c3e50; margin-bottom:20px;">開始練習</h2>
+            <input type="text" id="username" class="login-input" placeholder="請輸入您的名字">
+            <input type="password" id="password" class="login-input" placeholder="請輸入密碼">
+            <button class="enter-btn" onclick="checkLogin()">進入</button>
+            <p id="login-msg" style="color:red; font-size:14px; margin-top:10px;"></p>
+        </div>
+    </div>
+
+    <!-- 頂部標題 -->
+    <div id="header-container">
+        <div id="page-title">普通話水平測試朗讀作品15號</div>
+        <div id="disclaimer">
+            本網頁拼音均由AI生成，標準注音請參考《普通話水平測試實施綱要（2021年版）》。<br>
+            錄音僅供參考。網頁僅供VTC内部使用。職業訓練局普通話培訓測試中心版權所有。
+        </div>
+    </div>
+
+    <!-- 主內容 -->
+    <div id="main-content">
+        <!-- 內容將由 JS 生成 -->
+    </div>
+
+    <!-- 完成按鈕 -->
+    <div id="finish-btn-container">
+        <button class="finish-btn" onclick="finishExercise()">我已完成跟讀練習啦！</button>
+    </div>
+
+    <!-- 回主目錄 -->
+    <a href="https://echo02-game.github.io/pscleadreading-hub/" class="back-home">
+        📖 回主目錄
+    </a>
+
+    <!-- 底部獎勵軌道 -->
+    <div id="reward-track-container">
+        <div id="track-scroll-area">
+            <div id="reward-track">
+                <!-- 星星由 JS 生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 成功彈窗 -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <h3 style="color:#4CAF50;">太棒啦！</h3>
+            <p style="color:#666; margin: 20px 0;">打卡信息已複製，快去分享努力後的喜悅吧！</p>
+            <button class="enter-btn" onclick="closeModal()">關閉</button>
+        </div>
+    </div>
+
+    <!-- 音頻元素 -->
+    <audio id="audio-player" src="pscleadreading15.mp3" preload="auto"></audio>
+
+    <!-- 開發者面板 -->
+    <div id="dev-panel">
+        <div style="margin-bottom: 10px;">
+            <button onclick="startRecording()">開始錄製模式 (Auto Play)</button>
+            <button onclick="markNext()">標記下一句 (Space)</button>
+            <span id="dev-current-text" style="color:white; margin-left:10px;">準備就緒...</span>
+        </div>
+        <textarea id="dev-json" readonly></textarea>
+    </div>
+
+<script>
+    // 檢測是否為 Windows (用於顯示開發者按鈕)
+    if (navigator.platform.indexOf('Win') > -1) {
+        document.body.classList.add('platform-windows');
+    }
+
+    // --- 核心數據 (作品15號) ---
+    // 注意：這裡的時間軸 (start, duration) 初始為預估值。
+    // 請使用開發者模式生成準確時間並替換此處。
+    var sentenceData = [
+    {
+        "text": "在我國歷史地理中，有三大都城密集區，它們是：關中盆地、洛陽盆地、北京小平原。",
+        "pinyin": "Zài wǒguó lìshǐ dìlǐ zhōng, yǒu sāndà dūchéng mìjíqū, tāmen shì: Guānzhōng Péndì, Luòyáng Péndì, Běijīng Xiǎopíngyuán.",
+        "start": 0,
+        "duration": 17.11
+    },
+    {
+        "text": "其中每一個地區都曾誕生過四個以上大型王朝的都城。",
+        "pinyin": "Qízhōng měiyíge dìqū dōu céng dànshēngguò sìge yǐshàng dàxíng wángcháo de dūchéng.",
+        "start": 17.11,
+        "duration": 10.06
+    },
+    {
+        "text": "而關中盆地、洛陽盆地是前朝歷史的兩個都城密集區，正是它們構成了早期文明核心地帶中最重要的內容。",
+        "pinyin": "Ér Guānzhōng Péndì, Luòyáng Péndì shì qiáncháo lìshǐ de liǎngge dūchéng mìjíqū, zhèngshì tāmen gòuchéngle zǎoqī wénmíng héxīn dìdài zhōng zuì zhòngyào de nèiróng.",
+        "start": 27.17,
+        "duration": 17.86
+    },
+    {
+        "text": "為什麼這個地帶會成為華夏文明最先進的地區？",
+        "pinyin": "Wèishénme zhège dìdài huì chéngwéi Huáxià wénmíng zuì xiānjìn de dìqū?",
+        "start": 45.03,
+        "duration": 7.87
+    },
+    {
+        "text": "這主要是由兩個方面的條件促成的，一個是自然環境方面的，一個是人文環境方面的。",
+        "pinyin": "Zhè zhǔyào shì yóu liǎngge fāngmiàn de tiáojiàn cùchéng de, yíge shì zìrán huánjìng fāngmiàn de, yíge shì rénwén huánjìng fāngmiàn de.",
+        "start": 52.9,
+        "duration": 14.75
+    },
+    {
+        "text": "在自然環境方面，這裏是我國溫帶季風氣候帶的南部，降雨、氣溫、土壤等條件都可以滿足旱作農業的需求。",
+        "pinyin": "Zài zìrán huánjìng fāngmiàn, zhèlǐ shì wǒguó wēndài jìfēng qìhòudài de nánbù, jiàngyǔ, qìwēn, tǔrǎng děng tiáojiàn dōu kěyǐ mǎnzú hànzuò nóngyè de xūqiú.",
+        "start": 67.65,
+        "duration": 18.29
+    },
+    {
+        "text": "中國北方的古代農作物，主要是一年生的粟和黍。",
+        "pinyin": "Zhōngguó běifāng de gǔdài nóngzuòwù, zhǔyào shì yìniánshēng de sù hé shǔ.",
+        "start": 85.94,
+        "duration": 7.94
+    },
+    {
+        "text": "黃河中下游的自然環境為粟黍作物的種植和高產提供了得天獨厚的條件。",
+        "pinyin": "Huánghé zhōngxiàyóu de zìrán huánjìng wèi sùshǔ zuòwù de zhòngzhí hé gāochǎn tígōngle détiāndúhòu de tiáojiàn.",
+        "start": 93.89,
+        "duration": 11
+    },
+    {
+        "text": "農業生產的發達，會促進整個社會經濟的發展，從而推動社會的進步。",
+        "pinyin": "Nóngyè shēngchǎn de fādá, huì cùjìn zhěnggè shèhuì jīngjì de fāzhǎn, cóng'ér tuīdòng shèhuì de jìnbù.",
+        "start": 104.88,
+        "duration": 10.33
+    },
+    {
+        "text": "在人文環境方面，這裏是南北方、東西方大交流的軸心地區。",
+        "pinyin": "Zài rénwén huánjìng fāngmiàn, zhèlǐ shì nánběifāng, dōngxīfāng dà jiāoliú de zhóuxīn dìqū.",
+        "start": 115.21,
+        "duration": 10.77
+    },
+    {
+        "text": "在最早的六大新石器文化分布形勢圖中可以看到，中原處於這些文化分布的中央地帶。",
+        "pinyin": "Zài zuìzǎo de liùdà xīnshíqì wénhuà fēnbù xíngshìtú zhōng kěyǐ kàndào, Zhōngyuán chǔyú zhèxiē wénhuà fēnbù de zhōngyāng dìdài.",
+        "start": 125.98,
+        "duration": 13.45
+    },
+    {
+        "text": "無論是考古發現還是歷史傳說，都有南北文化長距離交流、東西文化相互碰撞的證據。",
+        "pinyin": "Wúlùn shì kǎogǔ fāxiàn háishì lìshǐ chuánshuō, dōu yǒu nánběi wénhuà chángjùlí jiāoliú, dōngxī wénhuà xiānghù pèngzhuàng de zhèngjù.",
+        "start": 139.44,
+        "duration": 13.5
+    },
+    {
+        "text": "中原地區在空間上恰恰位居中心，成為信息最發達、眼界最寬廣、活動最繁忙、競爭最激烈的地方。",
+        "pinyin": "Zhōngyuán dìqū zài kōngjiān shàng qiàqià wèijū zhōngxīn, chéngwéi xìnxī zuì fādá, yǎnjiè zuì kuānguǎng, huódòng zuì fánmáng, jìngzhēng zuì jīliè de dìfang.",
+        "start": 152.94,
+        "duration": 17.48
+    }
+];
+
+    // --- 狀態變量 ---
+    let currentUser = "";
+    let currentPlayingIndex = -1;
+    let completedSentences = new Array(sentenceData.length).fill(false);
+    const audioPlayer = document.getElementById('audio-player');
+    let playInterval = null;
+    let isPaused = false;
+
+    // --- 初始化頁面 ---
+    function init() {
+        const contentDiv = document.getElementById('main-content');
+        const trackDiv = document.getElementById('reward-track');
+
+        sentenceData.forEach((data, index) => {
+            // 1. 創建句子卡片
+            let card = document.createElement('div');
+            card.className = 'sentence-container';
+            card.id = 'sentence-' + index;
+            
+            card.innerHTML = `
+                <div class="pinyin">${data.pinyin}</div>
+                <div class="hanzi">${data.text}</div>
+                <div class="controls-row">
+                    <button class="play-btn" onclick="togglePlay(${index})" id="btn-${index}">
+                        ▶
+                    </button>
+                </div>
+            `;
+            contentDiv.appendChild(card);
+
+            // 2. 創建底部星星
+            let star = document.createElement('div');
+            star.className = 'star';
+            star.id = 'star-' + index;
+            star.innerHTML = '★'; // 實心星形，通過顏色控制空心/實心效果
+            trackDiv.appendChild(star);
+        });
+
+        // 添加獎杯
+        let trophy = document.createElement('div');
+        trophy.className = 'trophy';
+        trophy.id = 'trophy';
+        trophy.innerHTML = '🏆';
+        trackDiv.appendChild(trophy);
+
+        // 綁定鍵盤 Enter 登錄
+        document.getElementById('password').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkLogin();
+        });
+    }
+
+    // --- 登錄邏輯 ---
+    function checkLogin() {
+        const nameInput = document.getElementById('username');
+        const pwdInput = document.getElementById('password');
+        const msg = document.getElementById('login-msg');
+
+        if (pwdInput.value === "vtcpsc" && nameInput.value.trim() !== "") {
+            currentUser = nameInput.value.trim();
+            document.getElementById('login-overlay').style.display = 'none';
+        } else {
+            msg.textContent = "請輸入正確密碼或名字";
+            pwdInput.value = "";
+            pwdInput.focus();
+        }
+    }
+
+    // --- 播放邏輯 ---
+    function togglePlay(index) {
+        // 如果點擊的是當前正在播放的
+        if (currentPlayingIndex === index) {
+            if (audioPlayer.paused) {
+                // 繼續播放
+                audioPlayer.play();
+                updateBtnState(index, true);
+            } else {
+                // 暫停
+                audioPlayer.pause();
+                updateBtnState(index, false);
+                isPaused = true;
+            }
+        } else {
+            // 點擊了新的句子，或者之前的已經結束
+            resetAllPlayers();
+            playSentence(index);
+        }
+    }
+
+    function playSentence(index) {
+        currentPlayingIndex = index;
+        isPaused = false;
+        
+        // 樣式更新
+        highlightSentence(index);
+        updateBtnState(index, true);
+
+        // 設置音頻時間
+        let start = sentenceData[index].start;
+        // 如果是重新開始，確保從頭播
+        if (Math.abs(audioPlayer.currentTime - start) > 0.5 || audioPlayer.paused) {
+            audioPlayer.currentTime = start;
+        }
+        
+        audioPlayer.play();
+
+        // 監聽播放進度
+        if (playInterval) clearInterval(playInterval);
+        playInterval = setInterval(() => {
+            let endTime = sentenceData[index].start + sentenceData[index].duration;
+            
+            // 檢查是否結束
+            if (audioPlayer.currentTime >= endTime) {
+                audioPlayer.pause();
+                clearInterval(playInterval);
+                finishSentence(index);
+            }
+        }, 50);
+    }
+
+    function finishSentence(index) {
+        // 重置按鈕狀態
+        let btn = document.getElementById('btn-' + index);
+        btn.innerHTML = "▶";
+        btn.classList.remove('paused');
+        
+        // 標記完成
+        if (!completedSentences[index]) {
+            completedSentences[index] = true;
+            animateStar(index);
+            checkAllCompleted();
+        }
+        
+        // 邏輯上視為「結束」，下次點擊重新開始
+        // 保持 currentPlayingIndex 不變，以便下次點擊判斷為同一句
+        // 但重置時間到起點
+        audioPlayer.currentTime = sentenceData[index].start; 
+        currentPlayingIndex = -1; // 重置，確保下次點擊視為「新點擊」從頭播
+        document.getElementById('sentence-' + index).classList.remove('playing');
+    }
+
+    function resetAllPlayers() {
+        if (playInterval) clearInterval(playInterval);
+        audioPlayer.pause();
+        // 移除所有高亮和按鈕狀態
+        document.querySelectorAll('.sentence-container').forEach(el => el.classList.remove('playing'));
+        document.querySelectorAll('.play-btn').forEach(btn => {
+            btn.innerHTML = "▶";
+            btn.classList.remove('paused');
+        });
+    }
+
+    function updateBtnState(index, isPlaying) {
+        let btn = document.getElementById('btn-' + index);
+        if (isPlaying) {
+            btn.innerHTML = "❚❚";
+            btn.classList.remove('paused');
+        } else {
+            btn.innerHTML = "▶";
+            btn.classList.add('paused');
+        }
+    }
+
+    function highlightSentence(index) {
+        document.querySelectorAll('.sentence-container').forEach(el => el.classList.remove('playing'));
+        let card = document.getElementById('sentence-' + index);
+        card.classList.add('playing');
+        
+        // 自動滾動使卡片居中 (可選)
+        // card.scrollIntoView({behavior: "smooth", block: "center"});
+    }
+
+    // --- 獎勵機制 ---
+    function animateStar(index) {
+        let star = document.getElementById('star-' + index);
+        star.classList.add('active');
+        
+        // 如果是手機端，確保星星滾動到可見區域
+        star.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    function checkAllCompleted() {
+        if (completedSentences.every(Boolean)) {
+            document.getElementById('trophy').classList.add('active');
+            document.getElementById('finish-btn-container').classList.add('active');
+            // 滾動到獎杯
+            setTimeout(() => {
+                document.getElementById('trophy').scrollIntoView({ behavior: 'smooth', inline: 'center' });
+            }, 500);
+        }
+    }
+
+    // --- 完成與分享 ---
+    function finishExercise() {
+        if (!document.getElementById('finish-btn-container').classList.contains('active')) return;
+
+        let date = new Date();
+        let dateStr = (date.getMonth() + 1) + "月" + date.getDate() + "日";
+        let text = `${currentUser}已於${dateStr}完成作品15號跟讀練習！`;
+
+        // 複製到剪貼板
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text);
+        } else {
+            // 兼容舊版
+            let tempInput = document.createElement("input");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+        }
+
+        document.getElementById('success-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('success-modal').style.display = 'none';
+    }
+
+    // --- 開發者模式 (打軸工具) ---
+    let devRecording = false;
+    let devStartTime = 0;
+    let devCurrentIndex = 0;
+    let devData = [];
+
+    function toggleDevMode() {
+        let panel = document.getElementById('dev-panel');
+        if (panel.style.display === 'none' || panel.style.display === '') {
+            panel.style.display = 'block';
+            // 將原有數據導入，方便微調
+            devData = JSON.parse(JSON.stringify(sentenceData));
+        } else {
+            panel.style.display = 'none';
+            audioPlayer.pause();
+        }
+    }
+
+    function startRecording() {
+        devRecording = true;
+        devCurrentIndex = 0;
+        devData = []; // 重置數據
+        
+        // 準備第一句
+        document.getElementById('dev-current-text').innerText = "正在錄製: " + sentenceData[0].text.substring(0, 15) + "...";
+        
+        // 從頭播放
+        audioPlayer.currentTime = 0;
+        audioPlayer.play();
+        devStartTime = 0; // 記錄上一句結束時間（即本句開始時間）
+    }
+
+    function markNext() {
+        if (!devRecording) return;
+        
+        let now = audioPlayer.currentTime;
+        let duration = now - devStartTime;
+        
+        // 保存當前句子的數據
+        let newEntry = {
+            "text": sentenceData[devCurrentIndex].text,
+            "pinyin": sentenceData[devCurrentIndex].pinyin,
+            "start": parseFloat(devStartTime.toFixed(2)),
+            "duration": parseFloat(duration.toFixed(2))
+        };
+        devData.push(newEntry);
+        
+        // 更新顯示 JSON
+        document.getElementById('dev-json').value = JSON.stringify(devData, null, 4);
+        
+        // 準備下一句
+        devStartTime = now;
+        devCurrentIndex++;
+        
+        if (devCurrentIndex < sentenceData.length) {
+            document.getElementById('dev-current-text').innerText = "下一句: " + sentenceData[devCurrentIndex].text.substring(0, 15) + "...";
+        } else {
+            document.getElementById('dev-current-text').innerText = "錄製完成！請複製下方代碼。";
+            audioPlayer.pause();
+            devRecording = false;
+        }
+    }
+
+    // 鍵盤監聽空格鍵 (僅在 Dev 模式開啟時)
+    document.addEventListener('keydown', function(e) {
+        if (document.getElementById('dev-panel').style.display === 'block' && e.code === 'Space') {
+            e.preventDefault(); // 防止滾動
+            markNext();
+        }
+    });
+
+    // 啟動
+    init();
+
+</script>
+</body>
+</html>
